@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Clothing Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"/>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .container { max-width: 1200px; }
+    .product-card {
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      transition: transform 0.3s ease; border-radius: 12px;
+    }
+    .product-card:hover { transform: translateY(-5px); }
+    .cart-icon {
+      position: fixed; top: 1.5rem; right: 1.5rem; z-index: 50; cursor: pointer;
+      background-color: #4338ca; color: white; padding: 0.75rem; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      transition: transform 0.3s ease;
+    }
+    .cart-icon:hover { transform: scale(1.1); }
+    /* Toast */
+    #toast-notification {
+      position: fixed; top: 1.5rem; right: 5rem; z-index: 50;
+      transform: translateX(100%); transition: transform 0.3s ease-in-out; opacity: 0;
+    }
+    #toast-notification.show { transform: translateX(0); opacity: 1; }
+  </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800">
+  <div class="container mx-auto px-4 md:px-8 py-8">
+    <!-- Floating Cart Icon -->
+    <div id="cart-icon" class="cart-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.158 1.762.704 1.762h10.978c.862 0 1.334-1.132.703-1.762l-2.294-2.293m-4.502-4.502L13 13" />
+      </svg>
+      <span id="cart-item-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-notification" class="bg-green-500 text-white px-4 py-2 rounded-full shadow-lg">
+      <p id="toast-message" class="text-sm font-semibold"></p>
+    </div>
+
+    <header class="text-center mb-16">
+      <h1 class="text-6xl font-bold text-gray-900 mb-4">My Clothing Store</h1>
+      <p class="text-xl text-gray-600">Your style, your way.</p>
+    </header>
+
+    <main id="main-content">
+      <button id="global-back-button" class="hidden bg-gray-500 text-white font-bold py-2 px-4 rounded-full hover:bg-gray-600 transition duration-300 transform hover:scale-105 mb-8">
+        &larr; Back
+      </button>
+
+      <!-- Products -->
+      <section id="product-section" class="mb-12">
+        <h2 class="text-4xl font-semibold text-gray-900 mb-8 text-center">Our Collection</h2>
+        <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+      </section>
+
+      <!-- Cart -->
+      <section id="cart-section" class="bg-white p-6 md:p-10 rounded-2xl shadow-lg mb-12">
+        <h2 class="text-4xl font-semibold text-gray-900 mb-6 text-center">Your Cart</h2>
+        <div id="cart-items" class="space-y-4"></div>
+        <div id="cart-summary" class="flex justify-between items-center text-2xl font-bold mt-8 pt-4 border-t-2 border-gray-200">
+          <span>Total:</span><span id="cart-total">Rs. 0.00</span>
+        </div>
+        <div class="mt-10 text-center">
+          <button id="checkout-button" class="bg-indigo-600 text-white font-bold py-4 px-10 rounded-full hover:bg-indigo-700 transition duration-300 transform hover:scale-105 text-lg">Proceed to Checkout</button>
+        </div>
+      </section>
+
+      <!-- Checkout -->
+      <section id="checkout-section" class="hidden bg-white p-6 md:p-10 rounded-2xl shadow-lg">
+        <h2 class="text-4xl font-semibold text-gray-900 mb-8 text-center">Checkout</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <!-- Customer Details -->
+          <div id="customer-details">
+            <h3 class="text-2xl font-medium mb-6">Customer Details</h3>
+            <form id="checkout-form" class="space-y-6">
+              <div>
+                <label for="name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                <input type="text" id="name" name="name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+              </div>
+              <div>
+                <label for="roll_no" class="block text-sm font-medium text-gray-700">Roll No.</label>
+                <input type="text" id="roll_no" name="roll_no" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+              </div>
+              <div>
+                <label for="whatsapp_no" class="block text-sm font-medium text-gray-700">WhatsApp No.</label>
+                <input type="tel" id="whatsapp_no" name="whatsapp_no" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+              </div>
+              <div>
+                <label for="batch_year" class="block text-sm font-medium text-gray-700">Batch Year</label>
+                <input type="text" id="batch_year" name="batch_year" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+              </div>
+            </form>
+          </div>
+
+          <!-- Payment Details -->
+          <div id="payment-details">
+            <h3 class="text-2xl font-medium mb-6">Order Summary & Payment</h3>
+            <div id="checkout-cart-summary" class="bg-gray-50 p-6 rounded-lg mb-8">
+              <h4 class="text-xl font-semibold mb-4">Items:</h4>
+              <div id="checkout-cart-items" class="space-y-3 mb-4"></div>
+
+              <div class="space-y-2 mt-6 pt-4 border-t border-gray-300">
+                <div class="flex justify-between text-lg">
+                  <span>Subtotal:</span><span id="checkout-subtotal">Rs. 0.00</span>
+                </div>
+                <div class="flex justify-between items-center text-lg">
+                  <span>Discount:</span><span id="checkout-discount" class="text-red-500">- Rs. 0.00</span>
+                </div>
+              </div>
+
+              <div class="flex justify-between items-center text-2xl font-bold pt-4 border-t-2 border-gray-400 mt-6">
+                <span>Final Total:</span><span id="checkout-cart-total">Rs. 0.00</span>
+              </div>
+            </div>
+
+            <div class="mb-8 flex items-end space-x-2">
+              <div class="flex-grow">
+                <label for="coupon-code" class="block text-sm font-medium text-gray-700">Apply Coupon Code</label>
+                <input type="text" id="coupon-code" name="coupon-code" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border">
+              </div>
+              <button id="apply-coupon-button" class="bg-indigo-600 text-white font-bold py-3 px-6 rounded-full hover:bg-indigo-700 transition duration-300">Apply</button>
+            </div>
+
+            <p class="text-lg mb-6">Please make your payment using the QR code below and then upload a screenshot to complete your order.</p>
+            <div class="flex flex-col items-center mb-8">
+              <img id="upi-qr" src="https://placehold.co/250x250/2563EB/ffffff?text=QR+Code" alt="UPI QR Code" class="rounded-lg border-2 border-indigo-500 p-2">
+              <p class="mt-4 text-xl font-semibold">UPI ID: my-store@upi</p>
+            </div>
+
+            <div>
+              <label for="payment-screenshot" class="block text-sm font-medium text-gray-700">Upload Payment Screenshot</label>
+              <input type="file" id="payment-screenshot" name="payment-screenshot" accept="image/*" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+            </div>
+
+            <div class="mt-8 flex justify-between items-center">
+              <button id="back-to-cart-button" class="bg-gray-500 text-white font-bold py-3 px-8 rounded-full hover:bg-gray-600 transition duration-300 transform hover:scale-105">Back to Cart</button>
+              <button id="place-order-button" class="bg-green-600 text-white font-bold py-3 px-8 rounded-full hover:bg-green-700 transition duration-300 transform hover:scale-105">Place Order</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Center Message Modal -->
+  <div id="message-box" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-xl shadow-xl text-center max-w-sm w-full">
+      <p id="message-text" class="text-xl font-medium mb-6"></p>
+      <button id="close-message" class="bg-indigo-600 text-white py-3 px-8 rounded-full hover:bg-indigo-700 text-lg">OK</button>
+    </div>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div id="preview-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+    <div class="bg-white p-6 rounded-xl shadow-xl max-w-2xl w-full">
+      <div class="flex justify-end">
+        <button id="close-preview-modal" class="text-gray-500 hover:text-gray-900 text-3xl font-bold">&times;</button>
+      </div>
+      <div class="flex justify-center items-center relative mb-4">
+        <button id="prev-image" class="absolute left-0 p-2 text-4xl text-gray-600 hover:text-gray-900">&lt;</button>
+        <img id="preview-image" src="" alt="Product Preview" class="rounded-lg w-full max-h-[500px] object-contain">
+        <button id="next-image" class="absolute right-0 p-2 text-4xl text-gray-600 hover:text-gray-900">&gt;</button>
+      </div>
+      <h3 id="preview-title" class="text-xl font-semibold text-center mt-2"></h3>
+    </div>
+  </div>
+
+  <!-- Custom Name Modal -->
+  <div id="custom-name-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md">
+      <h3 class="text-3xl font-semibold mb-4 text-gray-900">Add Custom Name</h3>
+      <p class="text-gray-600 mb-6">Enter the name you want printed on your item. (+Rs. 69)</p>
+      <label for="modal-custom-name" class="block text-sm font-medium text-gray-700">Name to print (max 20 chars):</label>
+      <input type="text" id="modal-custom-name" maxlength="20" oninput="this.value = this.value.toUpperCase()" class="mt-2 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-indigo-500 focus:ring-indigo-500">
+      <div class="mt-8 flex justify-end space-x-4">
+        <button id="cancel-custom-name" class="bg-gray-200 text-gray-700 font-bold py-3 px-6 rounded-full hover:bg-gray-300 transition duration-300">Cancel</button>
+        <button id="save-custom-name" class="bg-indigo-600 text-white font-bold py-3 px-6 rounded-full hover:bg-indigo-700 transition duration-300">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- PRODUCTS ----------
+    const products = [
+      {
+        id: 1,
+        name: 'Classic T-Shirt',
+        price: 499,
+        images: [
+          'https://placehold.co/400x400/FF5733/ffffff?text=T-Shirt+1-Front',
+          'https://placehold.co/400x400/FF5733/ffffff?text=T-Shirt+1-Back',
+          'https://placehold.co/400x400/FF5733/ffffff?text=T-Shirt+1-Side'
+        ],
+        colors: ['White','Black','Gray'],
+        sizes: ['S','M','L','XL'],
+        type: 'shirt'
+      },
+      {
+        id: 2,
+        name: 'Graphic T-Shirt',
+        price: 599,
+        images: [
+          'https://placehold.co/400x400/581845/ffffff?text=T-Shirt+2-Front',
+          'https://placehold.co/400x400/581845/ffffff?text=T-Shirt+2-Back',
+          'https://placehold.co/400x400/581845/ffffff?text=T-Shirt+2-Side'
+        ],
+        colors: ['Blue','Red','Green'],
+        sizes: ['S','M','L','XL'],
+        type: 'shirt'
+      },
+      {
+        id: 3,
+        name: 'Standard Hoodie',
+        price: 899,
+        images: [
+          'https://placehold.co/400x400/900C3F/ffffff?text=Hoodie+1-Front',
+          'https://placehold.co/400x400/900C3F/ffffff?text=Hoodie+1-Back',
+          'https://placehold.co/400x400/900C3F/ffffff?text=Hoodie+1-Side'
+        ],
+        colors: ['Black','Navy','Maroon'],
+        sizes: ['S','M','L','XL'],
+        type: 'hoodie'
+      },
+      {
+        id: 4,
+        name: 'Special Hoodie A',
+        price: 1199,
+        images: [
+          'https://placehold.co/400x400/C70039/ffffff?text=Special+Hoodie+A-Front',
+          'https://placehold.co/400x400/C70039/ffffff?text=Special+Hoodie+A-Back',
+          'https://placehold.co/400x400/C70039/ffffff?text=Special+Hoodie+A-Side'
+        ],
+        colors: ['White','Heather Gray'],
+        sizes: ['M','L','XL'],
+        type: 'hoodie'
+      },
+      {
+        id: 5,
+        name: 'Special Hoodie B',
+        price: 1299,
+        images: [
+          'https://placehold.co/400x400/DAF7A6/000000?text=Special+Hoodie+B-Front',
+          'https://placehold.co/400x400/DAF7A6/000000?text=Special+Hoodie+B-Back',
+          'https://placehold.co/400x400/DAF7A6/000000?text=Special+Hoodie+B-Side'
+        ],
+        colors: ['Yellow','Olive Green'],
+        sizes: ['S','M','L'],
+        type: 'hoodie'
+      }
+    ];
+
+    // ---------- STATE ----------
+    let cart = [];
+    let discount = 0;
+    const customNameFee = 69;
+
+    // ---------- DOM ----------
+    const productList = document.getElementById('product-list');
+    const cartItemsList = document.getElementById('cart-items');
+    const cartTotalSpan = document.getElementById('cart-total');
+    const checkoutButton = document.getElementById('checkout-button');
+    const productSection = document.getElementById('product-section');
+    const cartSection = document.getElementById('cart-section');
+    const checkoutSection = document.getElementById('checkout-section');
+    const checkoutCartItemsList = document.getElementById('checkout-cart-items');
+    const checkoutSubtotalSpan = document.getElementById('checkout-subtotal');
+    const checkoutDiscountSpan = document.getElementById('checkout-discount');
+    const checkoutCartTotalSpan = document.getElementById('checkout-cart-total');
+    const placeOrderButton = document.getElementById('place-order-button');
+    const backToCartButton = document.getElementById('back-to-cart-button');
+    const globalBackButton = document.getElementById('global-back-button');
+    const checkoutForm = document.getElementById('checkout-form');
+    const couponCodeInput = document.getElementById('coupon-code');
+    const applyCouponButton = document.getElementById('apply-coupon-button');
+    const messageBox = document.getElementById('message-box');
+    const messageText = document.getElementById('message-text');
+    const closeMessageButton = document.getElementById('close-message');
+    const previewModal = document.getElementById('preview-modal');
+    const previewImage = document.getElementById('preview-image');
+    const prevImageButton = document.getElementById('prev-image');
+    const nextImageButton = document.getElementById('next-image');
+    const closePreviewModalButton = document.getElementById('close-preview-modal');
+    const previewTitle = document.getElementById('preview-title');
+    const cartIcon = document.getElementById('cart-icon');
+    const cartItemCount = document.getElementById('cart-item-count');
+    const toastNotification = document.getElementById('toast-notification');
+    const toastMessage = document.getElementById('toast-message');
+    const customNameModal = document.getElementById('custom-name-modal');
+    const modalCustomNameInput = document.getElementById('modal-custom-name');
+    const saveCustomNameButton = document.getElementById('save-custom-name');
+    const cancelCustomNameButton = document.getElementById('cancel-custom-name');
+
+    let currentProductIndex = 0;
+    let currentImageIndex = 0;
+    let activeCustomNameProductCard = null;
+
+    // ---------- MESSAGES ----------
+    const showMessage = (message, isCritical = true) => {
+      if (isCritical) {
+        messageText.textContent = message;
+        messageBox.classList.remove('hidden'); messageBox.classList.add('flex');
+      } else {
+        toastMessage.textContent = message;
+        toastNotification.classList.add('show');
+        setTimeout(() => { toastNotification.classList.remove('show'); }, 3000);
+      }
+    };
+    const hideMessage = () => { messageBox.classList.add('hidden'); messageBox.classList.remove('flex'); };
+    closeMessageButton.addEventListener('click', hideMessage);
+
+    // ---------- RENDER PRODUCTS ----------
+    const renderProducts = () => {
+      productList.innerHTML = products.map(product => `
+        <div class="product-card bg-white rounded-xl p-6 flex flex-col justify-between" data-product-id="${product.id}">
+          <img src="${product.images[0]}" alt="${product.name}" class="rounded-lg mb-6 w-full h-auto cursor-pointer product-image" data-product-id="${product.id}" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ccc/ffffff?text=Image+Not+Found';">
+          <div>
+            <h3 class="text-2xl font-semibold text-gray-900 mb-2">${product.name}</h3>
+            <p class="text-xl font-medium text-indigo-600">Rs. ${product.price}</p>
+            <div class="mt-6 space-y-4">
+              <div>
+                <label for="size-${product.id}" class="block text-base font-medium text-gray-700">Size:</label>
+                <select id="size-${product.id}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                  ${product.sizes.map(size => `<option value="${size}">${size}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="color-${product.id}" class="block text-base font-medium text-gray-700">Color:</label>
+                <select id="color-${product.id}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                  ${product.colors.map(color => `<option value="${color}">${color}</option>`).join('')}
+                </select>
+              </div>
+              ${(product.type === 'shirt' || product.type === 'hoodie') ? `
+                <div class="flex items-center space-x-2">
+                  <input type="checkbox" id="custom_name_toggle-${product.id}" class="rounded text-indigo-600 focus:ring-indigo-500 custom-name-toggle" data-product-id="${product.id}">
+                  <label for="custom_name_toggle-${product.id}" class="text-sm font-medium text-gray-700">Add custom name (+Rs. ${customNameFee})</label>
+                </div>
+                <div id="custom_name_input_div-${product.id}" class="hidden">
+                  <input type="hidden" id="custom_name-${product.id}" name="custom_name-${product.id}">
+                </div>
+              ` : ''}
+            </div>
+          </div>
+          <button class="add-to-cart-btn mt-6 bg-indigo-600 text-white font-bold py-3 px-6 rounded-full hover:bg-indigo-700 transition duration-300" data-product-id="${product.id}">
+            Add to Cart
+          </button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.add-to-cart-btn').forEach(btn => btn.addEventListener('click', handleAddToCart));
+      document.querySelectorAll('.custom-name-toggle').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const parentCard = e.target.closest('.product-card');
+          const customNameInput = parentCard.querySelector(`#custom_name-${e.target.dataset.productId}`);
+          if (e.target.checked) {
+            activeCustomNameProductCard = parentCard;
+            modalCustomNameInput.value = '';
+            customNameModal.classList.remove('hidden'); customNameModal.classList.add('flex');
+          } else {
+            customNameInput.value = '';
+          }
+        });
+      });
+      document.querySelectorAll('.product-image').forEach(img => img.addEventListener('click', handleImagePreview));
+    };
+
+    // ---------- RENDER CART ----------
+    const renderCart = () => {
+      cartItemsList.innerHTML = '';
+      checkoutCartItemsList.innerHTML = '';
+      let subtotal = 0;
+
+      if (cart.length === 0) {
+        cartItemsList.innerHTML = '<p class="text-center text-gray-500">Your cart is empty.</p>';
+      } else {
+        cart.forEach((item, index) => {
+          const product = products.find(p => p.id === item.id);
+          let itemPrice = product.price;
+          let itemDetails = `${product.name} - ${item.color} (${item.size})`;
+          if (item.customName) { itemPrice += customNameFee; itemDetails += ` + Custom Name: "${item.customName}"`; }
+          subtotal += itemPrice;
+
+          const cartItem = document.createElement('div');
+          cartItem.className = 'flex justify-between items-center bg-gray-50 p-4 rounded-lg';
+          cartItem.innerHTML = `
+            <div>
+              <p class="font-medium text-lg">${itemDetails}</p>
+              <p class="text-sm text-gray-500">Rs. ${itemPrice}</p>
+            </div>
+            <button class="remove-from-cart-btn text-red-500 hover:text-red-700 font-bold text-lg" data-index="${index}">Remove</button>
+          `;
+          cartItemsList.appendChild(cartItem);
+
+          const checkoutItem = document.createElement('div');
+          checkoutItem.className = 'flex justify-between text-lg text-gray-700';
+          checkoutItem.innerHTML = `<span>${itemDetails}</span><span>Rs. ${itemPrice}</span>`;
+          checkoutCartItemsList.appendChild(checkoutItem);
+        });
+      }
+
+      const finalTotal = Math.max(0, subtotal - discount);
+      cartTotalSpan.textContent = `Rs. ${finalTotal.toFixed(2)}`;
+      checkoutSubtotalSpan.textContent = `Rs. ${subtotal.toFixed(2)}`;
+      checkoutDiscountSpan.textContent = `- Rs. ${discount.toFixed(2)}`;
+      checkoutCartTotalSpan.textContent = `Rs. ${finalTotal.toFixed(2)}`;
+      cartItemCount.textContent = cart.length;
+    };
+
+    // ---------- HANDLERS ----------
+    const handleAddToCart = (e) => {
+      const productId = parseInt(e.target.dataset.productId);
+      const parentCard = e.target.closest('.product-card');
+      const size = parentCard.querySelector(`#size-${productId}`).value;
+      const color = parentCard.querySelector(`#color-${productId}`).value;
+      const toggle = parentCard.querySelector(`#custom_name_toggle-${productId}`);
+      const hidden = parentCard.querySelector(`#custom_name-${productId}`);
+
+      let customName = null;
+      if (toggle && toggle.checked) {
+        if (!hidden || !hidden.value.trim()) {
+          showMessage('Please enter a name for the custom print.');
+          return;
+        }
+        customName = hidden.value.trim();
+      }
+
+      cart.push({ id: productId, size, color, customName });
+      discount = 0;
+      renderCart();
+      showMessage('Item added to your cart!', false);
+    };
+
+    const handleRemoveFromCart = (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      cart.splice(idx, 1);
+      discount = 0;
+      renderCart();
+    };
+
+    const handleCheckout = () => {
+      if (cart.length === 0) { showMessage('Your cart is empty. Please add items before checking out.'); return; }
+      productSection.classList.add('hidden');
+      cartSection.classList.add('hidden');
+      checkoutSection.classList.remove('hidden');
+      globalBackButton.classList.remove('hidden');
+    };
+
+    const handleBack = () => {
+      if (!checkoutSection.classList.contains('hidden')) {
+        checkoutSection.classList.add('hidden');
+        productSection.classList.remove('hidden');
+        cartSection.classList.remove('hidden');
+        globalBackButton.classList.add('hidden');
+      }
+    };
+
+    const scrollToCart = () => { document.getElementById('cart-section').scrollIntoView({ behavior: 'smooth' }); };
+
+    const applyCoupon = () => {
+      const code = couponCodeInput.value.toUpperCase();
+      const itemCount = cart.length;
+      discount = 0;
+
+      if (itemCount === 0) {
+        showMessage('Please add items to your cart before applying a coupon.');
+        couponCodeInput.value = ''; renderCart(); return;
+      }
+
+      switch (code) {
+        case 'BUY2':
+          if (itemCount >= 2) { discount = 25; showMessage('Coupon "BUY2" applied! Rs. 25 off.', false); }
+          else showMessage('Coupon "BUY2" requires at least 2 items.');
+          break;
+        case 'BUY3':
+          if (itemCount >= 3) { discount = 50; showMessage('Coupon "BUY3" applied! Rs. 50 off.', false); }
+          else showMessage('Coupon "BUY3" requires at least 3 items.');
+          break;
+        case 'BUY4':
+          if (itemCount >= 4) { discount = 100; showMessage('Coupon "BUY4" applied! Rs. 100 off.', false); }
+          else showMessage('Coupon "BUY4" requires at least 4 items.');
+          break;
+        default:
+          showMessage('Invalid coupon code.'); couponCodeInput.value = '';
+      }
+      renderCart();
+    };
+
+    const handleImagePreview = (e) => {
+      const productId = parseInt(e.target.dataset.productId);
+      currentProductIndex = products.findIndex(p => p.id === productId);
+      currentImageIndex = 0;
+      updateModalImage();
+      previewModal.classList.remove('hidden'); previewModal.classList.add('flex');
+    };
+
+    const updateModalImage = () => {
+      const product = products[currentProductIndex];
+      previewImage.src = product.images[currentImageIndex];
+      previewTitle.textContent = product.name;
+    };
+
+    const showPrevImage = () => {
+      const product = products[currentProductIndex];
+      currentImageIndex = (currentImageIndex - 1 + product.images.length) % product.images.length;
+      updateModalImage();
+    };
+
+    const showNextImage = () => {
+      const product = products[currentProductIndex];
+      currentImageIndex = (currentImageIndex + 1) % product.images.length;
+      updateModalImage();
+    };
+
+    // ---------- ORDER SUBMIT ----------
+    const handlePlaceOrder = async (event) => {
+        event.preventDefault();
+        placeOrderButton.disabled = true;
+        placeOrderButton.textContent = 'Placing Order...';
+
+        // --- FORM DATA ---
+        const name = document.getElementById('name').value.trim();
+        const rollNo = document.getElementById('roll_no').value.trim();
+        const whatsappNo = document.getElementById('whatsapp_no').value.trim();
+        const batchYear = document.getElementById('batch_year').value.trim();
+        const screenshotFile = document.getElementById('payment-screenshot').files[0];
+
+        // --- VALIDATION ---
+        if (!name || !rollNo || !whatsappNo || !batchYear) {
+            showMessage('Please fill in all customer details.');
+            placeOrderButton.disabled = false;
+            placeOrderButton.textContent = 'Place Order';
+            return;
+        }
+        if (!screenshotFile) {
+            showMessage('Please upload a payment screenshot.');
+            placeOrderButton.disabled = false;
+            placeOrderButton.textContent = 'Place Order';
+            return;
+        }
+
+        // --- CONVERT SCREENSHOT TO BASE64 ---
+        const screenshotData = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(screenshotFile);
+        });
+        
+        // --- CALCULATE TOTALS ---
+        const subtotal = cart.reduce((sum, item) => {
+            const product = products.find(p => p.id === item.id);
+            let price = product.price;
+            if (item.customName) price += customNameFee;
+            return sum + price;
+        }, 0);
+        const finalTotal = Math.max(0, subtotal - discount);
+
+        // --- PREPARE PAYLOAD ---
+        const payload = {
+            name: name,
+            rollNo: rollNo,
+            whatsappNo: whatsappNo,
+            batchYear: batchYear,
+            cart: cart.map(item => {
+                const product = products.find(p => p.id === item.id);
+                let price = product.price;
+                if (item.customName) price += customNameFee;
+                return {
+                    name: product.name,
+                    price: price,
+                    size: item.size,
+                    color: item.color,
+                    customName: item.customName || "N/A"
+                };
+            }),
+            discount: discount,
+            total: finalTotal,
+            screenshotData: screenshotData,
+            screenshotType: screenshotFile.type
+        };
+
+        // --- SEND TO GOOGLE SCRIPT ---
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwmqeOMsYUpDW8mEwTawZI_4QxFlauTZZGBz24Hf0BbJIMWpZcyDtnF-CroNhKMbPeG/exec';
+        
+        try {
+            const response = await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(payload)
+            });
+
+            // Since we use 'no-cors', we assume success and don't read the response.
+            showMessage('Thank you for your order! It has been successfully recorded.');
+            checkoutForm.reset();
+            document.getElementById('payment-screenshot').value = '';
+            cart = [];
+            discount = 0;
+            renderCart();
+            productSection.classList.remove('hidden');
+            cartSection.classList.remove('hidden');
+            checkoutSection.classList.add('hidden');
+            globalBackButton.classList.add('hidden');
+
+        } catch (error) {
+            showMessage('An error occurred while submitting your order. Please try again.');
+            console.error('Error submitting order:', error);
+        } finally {
+            placeOrderButton.disabled = false;
+            placeOrderButton.textContent = 'Place Order';
+        }
+    };
+
+
+    // ---------- EVENTS ----------
+    document.addEventListener('DOMContentLoaded', () => { renderProducts(); renderCart(); });
+    cartItemsList.addEventListener('click', (e) => { if (e.target.classList.contains('remove-from-cart-btn')) handleRemoveFromCart(e); });
+    checkoutButton.addEventListener('click', handleCheckout);
+    placeOrderButton.addEventListener('click', handlePlaceOrder);
+    globalBackButton.addEventListener('click', handleBack);
+    backToCartButton.addEventListener('click', handleBack);
+    applyCouponButton.addEventListener('click', applyCoupon);
+    cartIcon.addEventListener('click', scrollToCart);
+    closePreviewModalButton.addEventListener('click', () => { previewModal.classList.add('hidden'); previewModal.classList.remove('flex'); });
+    prevImageButton.addEventListener('click', showPrevImage);
+    nextImageButton.addEventListener('click', showNextImage);
+
+    // Custom Name modal
+    saveCustomNameButton.addEventListener('click', () => {
+      const customName = modalCustomNameInput.value.trim();
+      if (customName) {
+        if (activeCustomNameProductCard) {
+          const productId = activeCustomNameProductCard.dataset.productId;
+          const customNameInput = activeCustomNameProductCard.querySelector(`#custom_name-${productId}`);
+          customNameInput.value = customName;
+        }
+        customNameModal.classList.add('hidden'); customNameModal.classList.remove('flex');
+      } else {
+        showMessage('Please enter a name or click cancel.');
+      }
+    });
+    cancelCustomNameButton.addEventListener('click', () => {
+      if (activeCustomNameProductCard) {
+        const productId = activeCustomNameProductCard.dataset.productId;
+        const toggle = activeCustomNameProductCard.querySelector(`#custom_name_toggle-${productId}`);
+        toggle.checked = false;
+      }
+      customNameModal.classList.add('hidden'); customNameModal.classList.remove('flex');
+    });
+  </script>
+</body>
+</html>
